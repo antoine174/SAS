@@ -15,6 +15,7 @@ import {
   BarChart3,
   LogOut,
   Users,
+  Building2,
 } from 'lucide-react';
 
 import { useAuth } from '../lib/AuthContext';
@@ -42,7 +43,12 @@ export default function Layout() {
   useEffect(() => { fetchRefundCount(); }, [fetchRefundCount]);
 
   // ── Determine active tab from URL ──────────────────────────────────────────
-  const activeTab = location.pathname === '/users' ? 'users' : 'registry';
+  const activeTab =
+    location.pathname === '/users'
+      ? 'users'
+      : location.pathname === '/companies'
+        ? 'companies'
+        : 'registry';
 
   return (
     <>
@@ -109,15 +115,16 @@ export default function Layout() {
         {/* ── Admin navigation tabs ─────────────────────────────────────────── */}
         {isAdmin && (
           <div className="max-w-6xl mx-auto px-4 pt-6">
-            <div className="inline-flex bg-white border border-slate-200 rounded-xl p-1 shadow-sm gap-1">
+            <div className="inline-flex flex-wrap bg-white border border-slate-200 rounded-xl p-1 shadow-sm gap-1 max-w-full">
               {[
-                { id: 'registry', to: '/',     label: 'سجل الشحنات',     icon: FileStack },
-                { id: 'users',    to: '/users', label: 'إدارة المستخدمين', icon: Users     },
+                { id: 'registry',  to: '/',          label: 'سجل الشحنات',     icon: FileStack },
+                { id: 'users',     to: '/users',     label: 'إدارة المستخدمين', icon: Users     },
+                { id: 'companies', to: '/companies', label: 'إدارة الشركات',    icon: Building2 },
               ].map(({ id, to, label, icon: Icon }) => (
                 <Link
                   key={id}
                   to={to}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all
+                  className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all
                     ${activeTab === id ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}
                 >
                   <Icon size={15} />

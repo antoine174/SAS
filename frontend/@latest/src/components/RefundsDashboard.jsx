@@ -24,7 +24,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { fetchApi } from '../lib/api';
-import { COMPANY_COLOR } from '../lib/constants';
+import { useCompanies } from '../lib/CompaniesContext';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -114,7 +114,8 @@ function RefundCard({ record, onDeleted }) {
   const [isSavingRec,    setIsSavingRec]    = useState(false);
   const [isAddingTodo,   setIsAddingTodo]   = useState(false);
 
-  const accent = COMPANY_COLOR[record.companyName] ?? 'slate';
+  const { getCompanyColor } = useCompanies();
+  const accent = getCompanyColor(record.companyName);
 
   // ── VAT to-do: add item ────────────────────────────────────────────────────
   const handleAddTodo = async () => {

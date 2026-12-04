@@ -46,6 +46,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const Consignment = require('./models/Consignment');
 const User = require('./models/User');
+const Company = require('./models/Company');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
@@ -100,6 +101,20 @@ async function seedAdmin() {
   }
 }
 
+async function seedCompanies() {
+  try {
+    for (const item of Company.DEFAULT_COMPANIES) {
+      await Company.updateOne(
+        { name: item.name },
+        { $setOnInsert: { name: item.name, color: item.color, createdBy: null } },
+        { upsert: true }
+      );
+    }
+  } catch (err) {
+    console.error('⚠️  seedCompanies error (non-fatal):', err.message);
+  }
+}
+
 // ─── MongoDB Connection ───────────────────────────────────────────────────────
 const mongoUri = (!process.env.VERCEL && process.env.MONGODB_LOCAL_URI)
   ? process.env.MONGODB_LOCAL_URI
@@ -129,6 +144,7 @@ async function connectDB() {
             .dropIndex('billId_1_companyName_1')
             .catch(() => {});
           await seedAdmin();
+          await seedCompanies();
         }
         return conn;
       })
@@ -330,6 +346,65 @@ app.patch('/api/users/:id/role', requireAuth, requireAdmin, async (req, res) => 
   }
 });
 
+// ─── Companies routes (add-only; no delete endpoint by design) ────────────────
+app.get('/api/companies', requireAuth, async (req, res) => {
+  try {
+    const companies = await Company.find().sort({ createdAt: 1, _id: 1 });
+    res.json(companies);
+  } catch (err) {
+    res.status(500).json({ message: 'خطأ في الخادم', error: err.message });
+  }
+});
+
+app.post('/api/companies', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const rawName = req.body?.name;
+    const rawColor = req.body?.color;
+
+    if (!rawName || typeof rawName !== 'string' || !rawName.trim()) {
+      return res.status(400).json({ message: 'اسم الشركة مطلوب' });
+    }
+
+    const name = rawName.trim().replace(/\s+/g, ' ');
+    if (name.length < 2) {
+      return res.status(400).json({ message: 'اسم الشركة يجب أن يكون حرفين على الأقل' });
+    }
+
+    const existing = await Company.findOne({ name });
+    if (existing) {
+      return res.status(409).json({ message: 'هذه الشركة مسجلة بالفعل في القائمة' });
+    }
+
+    const palette = Company.ALLOWED_COMPANY_COLORS.filter((c) => c !== 'slate');
+    let color = typeof rawColor === 'string' && Company.ALLOWED_COMPANY_COLORS.includes(rawColor)
+      ? rawColor
+      : null;
+
+    if (!color) {
+      const count = await Company.countDocuments();
+      color = palette[count % palette.length];
+    }
+
+    const created = await Company.create({
+      name,
+      color,
+      createdBy: req.user?.username || null,
+    });
+
+    res.status(201).json(created);
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ message: 'هذه الشركة مسجلة بالفعل في القائمة' });
+    }
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({
+        message: Object.values(err.errors).map((e) => e.message).join(' | '),
+      });
+    }
+    res.status(500).json({ message: 'خطأ في الخادم', error: err.message });
+  }
+});
+
 // ─── Refunds router ───────────────────────────────────────────────────────────
 // Every refunds route requires a valid JWT
 app.use('/api/refunds', requireAuth, refundRoutes);
@@ -399,8 +474,13 @@ app.post('/api/consignments', async (req, res) => {
     if (!companyName || !acid)
       return res.status(400).json({ message: 'اسم الشركة ورقم ACID مطلوبان' });
 
+    const normalizedCompany = String(companyName).trim();
+    const companyExists = await Company.exists({ name: normalizedCompany });
+    if (!companyExists)
+      return res.status(400).json({ message: 'اسم الشركة غير مسجل في القائمة' });
+
     const doc = await Consignment.create({
-      companyName, acid, invoiceSequenceNumber, consignmentNumber,
+      companyName: normalizedCompany, acid, invoiceSequenceNumber, consignmentNumber,
       itemName, count, supplierName, certificateNumber, arrivalPort, fileNumber,
     });
 
@@ -430,7 +510,12 @@ app.put('/api/consignments/:id', async (req, res) => {
     const doc = await Consignment.findById(req.params.id);
     if (!doc) return res.status(404).json({ message: 'الشحنة غير موجودة' });
 
-    doc.companyName = companyName;
+    const normalizedCompany = String(companyName).trim();
+    const companyExists = await Company.exists({ name: normalizedCompany });
+    if (!companyExists)
+      return res.status(400).json({ message: 'اسم الشركة غير مسجل في القائمة' });
+
+    doc.companyName = normalizedCompany;
     doc.acid = acid;
     doc.invoiceSequenceNumber = invoiceSequenceNumber;
     doc.consignmentNumber = consignmentNumber;

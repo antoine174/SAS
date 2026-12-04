@@ -43,7 +43,7 @@ import RefundTab from './RefundTab';
 import { RECEIPTS, DOCUMENTS } from '../lib/fileDefinitions';
 import { supabase, BUCKET } from '../lib/supabase';
 import { mergeAndDownload, customMergeAndDownload } from '../lib/mergeEngine';
-import { COMPANIES, COMPANY_COLOR } from '../lib/constants';
+import { useCompanies } from '../lib/CompaniesContext';
 import { getSlotMeta, getSlotUrl } from '../lib/fileSlot';
 
 // ─── Tab configuration ────────────────────────────────────────────────────────
@@ -129,11 +129,12 @@ function mergeDynamicFields(existing, fromDb) {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function ConsignmentDetailModal({ detailDoc, closeDetail, openDeleteModal, onUpdate }) {
+  const { companyNames, getCompanyColor } = useCompanies();
   const [activeTab, setActiveTab] = useState('documents');
 
   // Flat metadata form state
   const [form, setForm] = useState({
-    companyName: detailDoc.companyName || COMPANIES[0],
+    companyName: detailDoc.companyName || companyNames[0] || '',
     acid: detailDoc.acid || '',
     invoiceSequenceNumber: detailDoc.invoiceSequenceNumber || '',
     consignmentNumber: detailDoc.consignmentNumber || '',
@@ -430,7 +431,7 @@ export default function ConsignmentDetailModal({ detailDoc, closeDetail, openDel
   // use optional chaining and fall back to safe empty values to prevent the crash.
   const currentDefs = TAB_CONFIG[activeTab]?.defs ?? [];
   const tabData = localDoc[activeTab] || {};
-  const accent = COMPANY_COLOR[localDoc.companyName] || 'slate';
+  const accent = getCompanyColor(localDoc.companyName);
   const activeDynFields = dynamicFields[activeTab] ?? [];
 
   // ── Render ────────────────────────────────────────────────────────────────────
@@ -475,7 +476,10 @@ export default function ConsignmentDetailModal({ detailDoc, closeDetail, openDel
                   onChange={(e) => handleFieldChange('companyName', e.target.value)}
                   className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
                 >
-                  {COMPANIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  {companyNames.map((c) => <option key={c} value={c}>{c}</option>)}
+                  {form.companyName && !companyNames.includes(form.companyName) && (
+                    <option value={form.companyName}>{form.companyName}</option>
+                  )}
                 </select>
               </div>
 

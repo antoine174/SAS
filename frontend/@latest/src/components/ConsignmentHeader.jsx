@@ -11,14 +11,14 @@
  *   onCreated {function} – called with no args after a successful POST
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { PlusCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { fetchApi } from '../lib/api';
-import { COMPANIES } from '../lib/constants';
+import { useCompanies } from '../lib/CompaniesContext';
 
 const EMPTY_FORM = {
-  companyName:           COMPANIES[0],
+  companyName:           '',
   acid:                  '',
   invoiceSequenceNumber: '',
   consignmentNumber:     '',
@@ -31,9 +31,16 @@ const EMPTY_FORM = {
 };
 
 export default function ConsignmentHeader({ onCreated }) {
-  const [form, setForm] = useState(EMPTY_FORM);
+  const { companyNames } = useCompanies();
+  const [form, setForm] = useState(() => ({ ...EMPTY_FORM, companyName: companyNames[0] || '' }));
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(true);
+
+  useEffect(() => {
+    if (!form.companyName && companyNames.length > 0) {
+      setForm((prev) => ({ ...prev, companyName: companyNames[0] }));
+    }
+  }, [companyNames, form.companyName]);
 
   const setField = (key) => (e) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
@@ -55,7 +62,7 @@ export default function ConsignmentHeader({ onCreated }) {
         return;
       }
       toast.success('تم إنشاء الشحنة بنجاح ✅');
-      setForm(EMPTY_FORM);
+      setForm({ ...EMPTY_FORM, companyName: companyNames[0] || '' });
       onCreated?.();
     } catch {
       toast.error('تعذّر الاتصال بالخادم');
@@ -106,7 +113,7 @@ export default function ConsignmentHeader({ onCreated }) {
                 onChange={setField('companyName')}
                 className={inputCls}
               >
-                {COMPANIES.map((c) => (
+                {companyNames.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>

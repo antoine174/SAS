@@ -6,7 +6,7 @@ export default {
   ],
   safelist: [
     {
-      pattern: /(bg|text|border)-(blue|sky|indigo|cyan|emerald|teal|violet|amber|rose|slate)-(50|100|200|300|400|800)/,
+      pattern: /(bg|text|border)-(blue|sky|indigo|cyan|emerald|teal|violet|purple|amber|orange|rose|pink|slate)-(50|100|200|300|400|500|800)/,
       variants: ['hover'],
     },
   ],

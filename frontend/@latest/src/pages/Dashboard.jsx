@@ -24,7 +24,7 @@ import {
   AlertCircle, Package, X,
 } from 'lucide-react';
 import { fetchApi } from '../lib/api';
-import { COMPANY_COLOR } from '../lib/constants';
+import { useCompanies } from '../lib/CompaniesContext';
 import ConsignmentHeader from '../components/ConsignmentHeader';
 import FileUploadsSummary from '../components/FileUploadsSummary';
 
@@ -92,7 +92,8 @@ function DeleteModal({ acid, onConfirm, onCancel, loading }) {
 // ─── Consignment Card ─────────────────────────────────────────────────────────
 function ConsignmentCard({ doc, onDeleteClick }) {
   const navigate = useNavigate();
-  const accent = COMPANY_COLOR[doc.companyName] || 'slate';
+  const { getCompanyColor } = useCompanies();
+  const accent = getCompanyColor(doc.companyName);
 
   return (
     <div

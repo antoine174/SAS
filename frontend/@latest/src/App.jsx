@@ -8,6 +8,7 @@
  *   /                 – Dashboard (paginated consignment list)
  *   /consignment/:id  – Full-page details workspace (3 tabs)
  *   /users            – Admin user management
+ *   /companies        – Admin company management (view & add only)
  */
 
 import { useEffect } from 'react';
@@ -23,6 +24,14 @@ import Dashboard from './pages/Dashboard';
 import ConsignmentWorkspace from './pages/ConsignmentWorkspace';
 import QuickUpload from './pages/QuickUpload';
 import UsersManagement from './components/UsersManagement';
+import CompaniesManagement from './components/CompaniesManagement';
+
+// ─── Admin Route wrapper ──────────────────────────────────────────────────────
+function AdminRoute({ children }) {
+  const { user } = useAuth();
+  if (user?.role !== 'admin') return <Navigate to="/" replace />;
+  return children;
+}
 
 // ─── Protected Route wrapper ──────────────────────────────────────────────────
 function ProtectedRoute() {
@@ -85,7 +94,8 @@ export default function App() {
           {/* Routes that share the common Layout (header + footer) */}
           <Route element={<Layout />}>
             <Route path="/" element={<Dashboard />} />
-            <Route path="/users" element={<UsersManagement />} />
+            <Route path="/users" element={<AdminRoute><UsersManagement /></AdminRoute>} />
+            <Route path="/companies" element={<AdminRoute><CompaniesManagement /></AdminRoute>} />
           </Route>
 
           {/* Full-page workspace — renders its own chrome, no shared Layout */}

@@ -28,7 +28,7 @@ import { compressPdfIfNeeded } from '../lib/pdfCompressor';
 import { mergeAndDownload, customMergeAndDownload } from '../lib/mergeEngine';
 import { getSlotMeta, getSlotUrl } from '../lib/fileSlot';
 import { RECEIPTS, DOCUMENTS } from '../lib/fileDefinitions';
-import { COMPANIES, COMPANY_COLOR } from '../lib/constants';
+import { useCompanies } from '../lib/CompaniesContext';
 
 import UploadCard from '../components/UploadCard';
 import ProgressBar from '../components/ProgressBar';
@@ -123,6 +123,7 @@ function DeleteModal({ acid, onConfirm, onCancel, loading }) {
 export default function ConsignmentWorkspace() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { companyNames, getCompanyColor } = useCompanies();
 
   const [localDoc, setLocalDoc]   = useState(null);
   const [fetchLoading, setFetchLoading] = useState(true);
@@ -164,7 +165,7 @@ export default function ConsignmentWorkspace() {
         if (!isMountedRef.current) return;
         setLocalDoc(doc);
         setForm({
-          companyName:           doc.companyName || COMPANIES[0],
+          companyName:           doc.companyName || companyNames[0] || '',
           acid:                  doc.acid || '',
           invoiceSequenceNumber: doc.invoiceSequenceNumber || '',
           consignmentNumber:     doc.consignmentNumber || '',
@@ -366,7 +367,7 @@ export default function ConsignmentWorkspace() {
     );
   }
 
-  const accent          = COMPANY_COLOR[localDoc.companyName] || 'slate';
+  const accent          = getCompanyColor(localDoc.companyName);
   const currentDefs     = TAB_CONFIG[activeTab]?.defs ?? [];
   const tabData         = localDoc[activeTab] || {};
   const activeDynFields = dynamicFields[activeTab] ?? [];
@@ -419,7 +420,10 @@ export default function ConsignmentWorkspace() {
                 onChange={(e) => setForm((p) => ({ ...p, companyName: e.target.value }))}
                 className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               >
-                {(Array.isArray(COMPANIES) ? COMPANIES : []).map((c) => <option key={c} value={c}>{c}</option>)}
+                {(Array.isArray(companyNames) ? companyNames : []).map((c) => <option key={c} value={c}>{c}</option>)}
+                {form.companyName && !companyNames.includes(form.companyName) && (
+                  <option value={form.companyName}>{form.companyName}</option>
+                )}
               </select>
             </div>
 

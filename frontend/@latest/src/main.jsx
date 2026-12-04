@@ -5,6 +5,7 @@ import './index.css';
 import App from './App.jsx';
 import { UploadProvider } from './lib/UploadContext';
 import { AuthProvider } from './lib/AuthContext';
+import { CompaniesProvider } from './lib/CompaniesContext';
 
 // Explicitly register /sw.js with global root scope
 if ('serviceWorker' in navigator) {
@@ -19,9 +20,11 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <UploadProvider>
-          <App />
-        </UploadProvider>
+        <CompaniesProvider>
+          <UploadProvider>
+            <App />
+          </UploadProvider>
+        </CompaniesProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
